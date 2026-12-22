@@ -4,7 +4,7 @@
 
 **ICLR 2027**
 
-[Download TopoFT](https://github.com/XiaZheng-wdf/TopoFT/releases) · [Quick Start](#quick-start) · [Training](#training) · [Citation](#citation)
+[Download TopoFT](https://github.com/XiaZheng-wdf/TopoFT/raw/refs/heads/main/checkpoints/topoft_seed123_step3500.safetensors) · [Quick Start](#quick-start) · [Training](#training) · [Citation](#citation)
 
 </div>
 
@@ -51,11 +51,13 @@ g++ -O3 -std=c++17 -fopenmp -shared -fPIC trellis2/rlft/rewards/topoft_native.cp
 | Model | Resolution used | LoRA rank | Download |
 |---|---|---:|---|
 | TRELLIS.2-4B | 512³ | — | [Hugging Face](https://huggingface.co/microsoft/TRELLIS.2-4B) |
-| TopoFT Stage-2 adapter | 512³ | 64 | [GitHub Releases](https://github.com/XiaZheng-wdf/TopoFT/releases) |
+| TopoFT Stage-2 adapter | 512³ | 64 | [Download](https://github.com/XiaZheng-wdf/TopoFT/raw/refs/heads/main/checkpoints/topoft_seed123_step3500.safetensors) |
 
 The pipeline downloads the base model on first use. Obtain access to [DINOv3](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m) and [RMBG-2.0](https://huggingface.co/briaai/RMBG-2.0), then sign in with `hf auth login`.
 
-If the adapter is missing from `checkpoints/`, download it from the release page and save it as `checkpoints/topoft_seed123_step3500.safetensors`.
+The pretrained TopoFT adapter is included in the repository at
+`checkpoints/topoft_seed123_step3500.safetensors`.
+No additional adapter download is required after cloning.
 
 ## Quick Start
 
