@@ -4,7 +4,7 @@
 
 **ICLR 2027**
 
-[Download TopoFT](https://github.com/XiaZheng-wdf/TopoFT/raw/refs/heads/main/checkpoints/topoft_seed123_step3500.safetensors) · [Training](#training) · [Citation](#citation)
+[Download Model](https://github.com/XiaZheng-wdf/TopoFT/raw/refs/heads/main/checkpoints/topoft_seed123_step3500.safetensors) · [Training](#training) · [Citation](#citation)
 
 </div>
 
