@@ -4,7 +4,7 @@
 
 **ICLR 2027**
 
-[Download TopoFT](https://github.com/XiaZheng-wdf/TopoFT/raw/refs/heads/main/checkpoints/topoft_seed123_step3500.safetensors) · [Quick Start](#quick-start) · [Training](#training) · [Citation](#citation)
+[Download TopoFT](https://github.com/XiaZheng-wdf/TopoFT/raw/refs/heads/main/checkpoints/topoft_seed123_step3500.safetensors) · [Training](#training) · [Citation](#citation)
 
 </div>
 
@@ -58,35 +58,6 @@ The pipeline downloads the base model on first use. Obtain access to [DINOv3](ht
 The pretrained TopoFT adapter is included in the repository at
 `checkpoints/topoft_seed123_step3500.safetensors`.
 No additional adapter download is required after cloning.
-
-## Quick Start
-
-Place a single-object image at `input.png` in the repository root. Run this block to load the adapter and export the mesh geometry to `outputs/mesh.obj`.
-
-```bash
-ATTN_BACKEND=sdpa SPARSE_ATTN_BACKEND=sdpa python - <<'PY'
-from pathlib import Path
-import trimesh
-from PIL import Image
-from safetensors.torch import load_file
-from trellis2.pipelines import Trellis2ImageTo3DPipeline
-from scripts.rlft.common.models import apply_lora_to_linear_modules
-
-pipe = Trellis2ImageTo3DPipeline.from_pretrained("microsoft/TRELLIS.2-4B")
-model = pipe.models["shape_slat_flow_model_512"]
-apply_lora_to_linear_modules(model, 64, 128, 0.0, ["to_q", "to_kv", "to_out", "to_qkv"])
-weights = load_file("checkpoints/topoft_seed123_step3500.safetensors")
-assert set(weights) == {k for k, p in model.named_parameters() if p.requires_grad}
-model.load_state_dict(weights, strict=False)
-model.eval()
-pipe.cuda()
-
-mesh = pipe.run(Image.open("input.png"), pipeline_type="512", seed=123)[0]
-Path("outputs").mkdir(exist_ok=True)
-trimesh.Trimesh(mesh.vertices.cpu().numpy(), mesh.faces.cpu().numpy(),
-                process=False).export("outputs/mesh.obj")
-PY
-```
 
 ## Training
 
