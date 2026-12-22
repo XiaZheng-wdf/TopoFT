@@ -1,41 +1,115 @@
-# TopoFT (ICLR 2027)
+<div align="center">
 
-Official training code and model for **Taming TRELLIS.2: Topology-Aware Online Post-Training for 3D Mesh Generation**, accepted at the International Conference on Learning Representations (ICLR 2027).
+# Taming TRELLIS.2: Topology-Aware Online Post-Training for 3D Mesh Generation
 
-TopoFT fine-tunes the 512³ Stage-2 shape flow in TRELLIS.2 using token-level topology feedback. This repository contains training code and one Stage-2 LoRA adapter.
+**ICLR 2027**
 
-## Model
+[Download TopoFT](https://github.com/XiaZheng-wdf/TopoFT/releases) · [Quick Start](#quick-start) · [Training](#training) · [Citation](#citation)
 
-The full archive includes `checkpoints/topoft_seed123_step3500.safetensors`. For a Git checkout, download the adapter from GitHub Releases and place it in `checkpoints/`. The adapter contains 37,355,520 parameters in 150 attention projections (rank 64, alpha 128, dropout 0). It comes from the seed 123 run at optimizer step 3,500. Verify it from the repository root with `sha256sum -c checkpoints/SHA256SUMS`. The original training checkpoint SHA-256 is stored in the safetensors metadata.
+</div>
 
-To restore the adapter into a fresh TRELLIS.2 pipeline with the matching 512 model, use the local LoRA implementation. The same snippet accepts the pipeline created by `topoft_dataset.reference_generation.load_reference_pipeline`.
+![TRELLIS.2 (top) and TopoFT (bottom). Red boxes highlight gaps and other local mesh defects.](comparison.png)
 
-```python
-from safetensors.torch import load_file
-from scripts.rlft.common.models import apply_lora_to_linear_modules
+## Overview
 
-model = pipeline.models["shape_slat_flow_model_512"]
-apply_lora_to_linear_modules(model, 64, 128, 0.0, ["to_q", "to_kv", "to_out", "to_qkv"])
-weights = load_file("checkpoints/topoft_seed123_step3500.safetensors")
-assert set(weights) == {k for k, v in model.named_parameters() if v.requires_grad}
-model.load_state_dict(weights, strict=False)
-```
+**TopoFT** helps [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) generate meshes that are easier to simplify and slice for 3D printing. Across four benchmarks, it reduces non-manifold edges, non-manifold vertices, and boundary edges while preserving geometric fidelity.
 
-## Environment and data
+During online training, TopoFT compares several meshes generated from the same image. It assigns each shape token a share of the mesh-level score, so the Stage-2 generator learns which local decisions to reinforce and which to suppress.
 
-Use the [TRELLIS.2 installation](https://github.com/microsoft/TRELLIS.2) with its CUDA extensions including O-Voxel, CuMesh and FlexGEMM. Install O-Voxel into the active environment or set `TOPOFT_NATIVE_ROOT` to the directory containing the built `o_voxel` package. Install pandas, Pillow, NumPy, safetensors, transformers with DINOv3 support and Open3D. The recorded run used Python 3.10, PyTorch 2.11.0+cu128 and two RTX PRO 6000 GPUs. The bundled TRELLIS.2 Python modules include geometry attribution changes. See [upstream license](LICENSE-TRELLIS.2).
+| Downstream metric across four benchmarks | TRELLIS.2 | TopoFT |
+|---|---:|---:|
+| Meshes simplified to 10% of the original face count ↑ | 52.7–91.0% | **95.8–99.4%** |
+| Open-wall path ratio after slicing ↓ | 15.7–22.9% | **8.0–14.5%** |
 
-The optional CPU topology accelerator can be built from the repository root.
+## Installation
+
+Start on Linux with an NVIDIA GPU, CUDA Toolkit and Conda. If you already have a working [TRELLIS.2 environment](https://github.com/microsoft/TRELLIS.2#installation), skip to `conda activate trellis2`.
 
 ```bash
-g++ -O3 -std=c++17 -fopenmp -shared -fPIC trellis2/rlft/rewards/topoft_native.cpp -o trellis2/rlft/rewards/_topoft_native.so
+git clone --recursive https://github.com/microsoft/TRELLIS.2.git
+cd TRELLIS.2
+. ./setup.sh --new-env --basic --flash-attn --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm
+cd ..
+
+conda activate trellis2
+git clone https://github.com/XiaZheng-wdf/TopoFT.git
+cd TopoFT
+python -m pip install pandas Pillow numpy safetensors 'transformers>=4.56' open3d trimesh huggingface_hub
 ```
 
-[inputs](inputs) contains the seed 123 schedule and sample index. Supply processed Objaverse-XL views, cached structures, complexity references and base weights separately. Paths in package_samples.csv resolve relative to inputs. Each row identifies a processed 512 RGBA PNG, a CPU-readable Stage-1 tensor dictionary with integer coords [N,4] in batch,x,y,z order, and a reference dictionary with the same coords, positive E_ref and E_ref_per_token [N]. The per-token reference counts sum to E_ref. Keep the same token order for every candidate. The schedule covers 4,800 updates, 12,221 distinct training views and a separate validation inventory of 200 views. The training loop consumes precomputed artifacts.
+If O-Voxel was built in place, add its parent directory to the import path with `export PYTHONPATH="/path/to/TRELLIS.2/o-voxel:${PYTHONPATH:-}"`. Verify the extension with `python -c "import torch, o_voxel._C"`.
 
-Place [TRELLIS.2-4B](https://huggingface.co/microsoft/TRELLIS.2-4B) revision af44b45f2e35a493886929c6d786e563ec68364d under inputs/data/models/trellis2 with pipeline.json and the JSON and safetensors pairs for ckpts/slat_flow_img2shape_dit_1_3B_512_bf16 and ckpts/shape_dec_next_dc_f16c32_fp16. Place [DINOv3 ViT-L/16](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m) under inputs/data/models/dinov3.
+Optional CPU acceleration for topology scoring during training requires a C++17 compiler with OpenMP.
 
-## Train
+```bash
+g++ -O3 -std=c++17 -fopenmp -shared -fPIC trellis2/rlft/rewards/topoft_native.cpp \
+  -o trellis2/rlft/rewards/_topoft_native.so
+```
+
+## Pretrained Models
+
+| Model | Resolution used | LoRA rank | Download |
+|---|---|---:|---|
+| TRELLIS.2-4B | 512³ | — | [Hugging Face](https://huggingface.co/microsoft/TRELLIS.2-4B) |
+| TopoFT Stage-2 adapter | 512³ | 64 | [GitHub Releases](https://github.com/XiaZheng-wdf/TopoFT/releases) |
+
+The pipeline downloads the base model on first use. Obtain access to [DINOv3](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m) and [RMBG-2.0](https://huggingface.co/briaai/RMBG-2.0), then sign in with `hf auth login`.
+
+If the adapter is missing from `checkpoints/`, download it from the release page and save it as `checkpoints/topoft_seed123_step3500.safetensors`.
+
+## Quick Start
+
+Place a single-object image at `input.png` in the repository root. Run this block to load the adapter and export the mesh geometry to `outputs/mesh.obj`.
+
+```bash
+ATTN_BACKEND=sdpa SPARSE_ATTN_BACKEND=sdpa python - <<'PY'
+from pathlib import Path
+import trimesh
+from PIL import Image
+from safetensors.torch import load_file
+from trellis2.pipelines import Trellis2ImageTo3DPipeline
+from scripts.rlft.common.models import apply_lora_to_linear_modules
+
+pipe = Trellis2ImageTo3DPipeline.from_pretrained("microsoft/TRELLIS.2-4B")
+model = pipe.models["shape_slat_flow_model_512"]
+apply_lora_to_linear_modules(model, 64, 128, 0.0, ["to_q", "to_kv", "to_out", "to_qkv"])
+weights = load_file("checkpoints/topoft_seed123_step3500.safetensors")
+assert set(weights) == {k for k, p in model.named_parameters() if p.requires_grad}
+model.load_state_dict(weights, strict=False)
+model.eval()
+pipe.cuda()
+
+mesh = pipe.run(Image.open("input.png"), pipeline_type="512", seed=123)[0]
+Path("outputs").mkdir(exist_ok=True)
+trimesh.Trimesh(mesh.vertices.cpu().numpy(), mesh.faces.cpu().numpy(),
+                process=False).export("outputs/mesh.obj")
+PY
+```
+
+## Training
+
+### Data preparation
+
+The repository includes a [sample index](inputs/package_samples.csv) and [training schedule](inputs/data/schedules/seed_123.csv). Prepare the Objaverse-XL views and caches separately. Resolve each index path relative to `inputs/`.
+
+| Index column | Required file |
+|---|---|
+| `processed_image_path` | 512 × 512 RGBA PNG |
+| `stage1_path` | PyTorch dictionary with integer `coords` of shape [N, 4] in batch, x, y, z order |
+| `reference_path` | PyTorch dictionary with matching `coords`, a positive edge count `E_ref` and N per-token counts `E_ref_per_token` that sum to it |
+
+Download the frozen models to the paths used by the trainer.
+
+```bash
+hf download microsoft/TRELLIS.2-4B --revision af44b45f2e35a493886929c6d786e563ec68364d \
+  --include 'pipeline.json' 'ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.*' 'ckpts/shape_dec_next_dc_f16c32_fp16.*' \
+  --local-dir inputs/data/models/trellis2
+hf download facebook/dinov3-vitl16-pretrain-lvd1689m --local-dir inputs/data/models/dinov3
+```
+
+### Train on two GPUs
+
+The original run used Python 3.10, PyTorch 2.11.0+cu128 and two RTX PRO 6000 GPUs. The command below validates and saves a checkpoint every 100 updates.
 
 ```bash
 bash run_training.sh --method topoft --seed 123 --gpu-ids 0,1 \
@@ -44,17 +118,28 @@ bash run_training.sh --method topoft --seed 123 --gpu-ids 0,1 \
   --data-root inputs/data --output-root runs/seed123
 ```
 
-For a single update use --max-updates 1 --eval-interval 0. Use an empty output directory for each segment. Resume with --resume pointing to a trusted local checkpoint_XXXXXX.pt generated by this version. Validation ranks checkpoints within each segment by minimum regularized topology cost. Validation uses the same generation seed namespace across training seeds.
+For a one-update smoke test, set `--max-updates 1 --eval-interval 0` and use `--output-root runs/smoke`.
 
-Each update samples eight candidates for each of three conditioning views. With two GPUs and four candidates per microbatch, each rank accumulates three backward passes. DDP averages the gradients and the trainer scales them by world size divided by 24. AdamW takes one step at learning rate 1e-5 and weight decay 0.01. The anchor uses the pre-update model for the same noisy inputs. The sampling model refreshes after every optimizer step.
+### Resume training
 
-## Training code
+To resume at step 2,400, replace the final line of the training command with the following. Use an empty output directory for each new segment.
 
-- [runtime.py](formal_training/runtime.py) runs the optimizer, accumulates gradients and selects checkpoints.
-- [rollout.py](formal_training/rollout.py) loads cached views, generates candidates and validates on held-out objects.
-- [topoft.py](trellis2/rlft/rewards/topoft.py) attributes mesh costs to tokens. [advantages.py](formal_training/advantages.py) normalizes these costs within each group.
-- [losses.py](trellis2/rlft/training/losses.py) implements the anchored flow objective.
+```bash
+  --data-root inputs/data --resume runs/seed123/checkpoint_002400.pt --output-root runs/seed123_resume
+```
 
-## Reproducibility
+**Reproducibility.** The public trainer applies the [complexity penalty](metadata/objective_transition.json) and [low-variance mask](metadata/low_variance_policy.json) from step one and samples noise per candidate. These changes affect the training trajectory. See the [original run configuration](metadata/run_config_seed123_step3500.json).
 
-This implementation uses the bilateral complexity penalty and masks groups with population cost variance at most 1e-12 from the first update. It draws noise per candidate. The historical seed 123 run switched the complexity objective at step 901 and introduced low-variance masking on resuming from step 2400. These differences and the historical microbatch seeding scheme affect the training trajectory.
+## Citation
+
+```bibtex
+@inproceedings{topoft2027,
+  title     = {Taming {TRELLIS.2}: Topology-Aware Online Post-Training for {3D} Mesh Generation},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}
+```
+
+## Acknowledgments and License
+
+We thank the [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) team for sharing their code and models. The bundled TRELLIS.2 code is covered by the [upstream MIT license](LICENSE-TRELLIS.2).
