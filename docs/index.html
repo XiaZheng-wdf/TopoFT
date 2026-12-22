@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TopoFT | Taming TRELLIS.2</title>
+<meta name="description" content="Compare TRELLIS.2 and TopoFT on 12 rotating 3D meshes. Topology-aware online post-training for 3D mesh generation.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#101b33;--blue:#3455d7;--line:#dce2ef}
+body{min-width:800px;margin:0;background:radial-gradient(ellipse at 50% 22%,#edf2ff,transparent 62%),#fbfcff;color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif}
+main{width:min(1220px,92%,max(700px,calc(147vh - 452px)));margin:0 auto 24px}
+.intro{text-align:center;padding:clamp(18px,3vh,36px) 0 20px}
+h1{font-size:clamp(26px,3.55vh,36px);font-weight:650;line-height:1.18;letter-spacing:-.028em;margin:0;text-wrap:balance}
+.summary{max-width:800px;margin:16px auto 0;color:#43516a;font-size:clamp(16px,1.85vh,18px);line-height:1.5;text-wrap:balance}
+.summary strong{color:var(--blue)}
+nav,.label,a{display:flex;align-items:center}
+nav{justify-content:center;gap:12px;margin-top:16px}
+a{text-decoration:none;color:var(--blue);gap:7px;font-size:15px;font-weight:600}
+nav a{background:var(--ink);color:white;min-width:108px;justify-content:center;border-radius:24px;padding:7px 18px}
+nav a[href]:hover{background:var(--blue)}
+nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+#paper:not([href]){background:#fff;color:#505d75;box-shadow:inset 0 0 0 1px #cdd6e9}
+#paper small{font-size:12px;font-weight:400}
+a:focus-visible,button:focus-visible{outline:3px solid #467aff;outline-offset:3px}
+.label{justify-content:space-between;font-weight:600}
+.gallery{width:85%;margin-inline:auto}
+.player{background:white;padding:6px;border-radius:20px;box-shadow:0 14px 44px #24367512,0 2px 5px #24367509;border:1px solid var(--line)}
+video{width:100%;aspect-ratio:16/9;display:block;border-radius:14px;background:#f5f8f8}
+.label{margin:21px 0 11px;font-size:14px;letter-spacing:.4px;text-transform:none;color:#45526b}
+#current{color:var(--blue);font-variant-numeric:tabular-nums}
+#chapters{display:grid;grid-template-columns:repeat(12,1fr);gap:8px}
+button{border:1px solid var(--line);background:white;border-radius:11px;cursor:pointer;padding:4px;transition:transform .18s}
+button:hover{transform:translateY(-3px);border-color:#96a9ed}
+button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+button span{display:block;aspect-ratio:1;background:url(objects.jpg) no-repeat;background-size:1200% 100%;border-radius:7px}
+.download{width:fit-content;margin:18px auto;font-size:14px}
+.download:hover{text-decoration:underline}
+@media(max-height:850px){
+ .intro{padding:16px 0}
+ nav{margin-top:12px}
+ .label{margin:14px 0 8px}
+ main{width:min(92%,max(680px,calc(147vh - 413px)))}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="intro">
+<h1>Taming TRELLIS.2: Topology-Aware<br>Online Post-Training for 3D Mesh Generation</h1>
+<nav aria-label="Paper and code">
+<a href="https://github.com/XiaZheng-wdf/TopoFT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg>GitHub</a>
+<a id="paper" aria-disabled="true">arXiv <small>Coming soon</small></a>
+</nav>
+<p class="summary"><strong>TopoFT</strong> fine-tunes TRELLIS.2 by comparing meshes generated from the same image and assigning each shape token a share of the topology reward. The resulting meshes have fewer open boundaries and non-manifold edges, making them easier to simplify and slice for 3D printing.</p>
+</div>
+<div class="gallery"><div class="player">
+<video src="video.mp4" poster="poster.jpg" aria-label="Rotating meshes from pretrained TRELLIS.2 and TopoFT alongside each input image" controls muted loop playsinline preload="metadata"></video>
+</div>
+<div class="label"><span>Explore examples</span><span id="current"></span></div>
+<div id="chapters" role="group" aria-label="Jump to an example"></div>
+</div><a class="download" href="video.mp4" download>Download video ↓</a>
+</main>
+<script>
+// 论文发布后，将完整的 arXiv 链接填入下方引号内。
+const ARXIV_URL = "";
+const paper=document.querySelector('#paper');
+if(ARXIV_URL){
+  paper.href=ARXIV_URL;
+  paper.removeAttribute('aria-disabled');
+  paper.textContent='arXiv ↗';
+}
+const video=document.querySelector('video');
+const names=['Toy truck','Chair','Helmet','Green bottle','Grapes','Glass bottle','Cup','Mushroom','Butterfly','Toy train','Saw','Guitar'];
+const chapters=document.querySelector('#chapters');
+const buttons=names.map((name,i)=>{
+  const b=document.createElement('button');
+  b.title=name;
+  b.setAttribute('aria-label','Play example '+(i+1)+': '+name);
+  const img=document.createElement('span');
+  img.style.backgroundPosition=(100*i/(names.length-1))+'% center';
+  b.append(img);
+  b.onclick=()=>{video.currentTime=i*12+0.08;video.play().catch(()=>{});};
+  chapters.append(b);
+  return b;
+});
+let selected=-1;
+function update(){
+  const i=Math.min(11,Math.floor(video.currentTime/12));
+  if(i===selected)return;
+  selected=i;
+  buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+  document.querySelector('#current').textContent=String(i+1).padStart(2,'0')+' / 12 · '+names[i];
+}
+video.addEventListener('timeupdate',update);
+update();
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(()=>{});
+</script>
+</body>
+</html>
