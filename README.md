@@ -8,7 +8,7 @@
 
 </div>
 
-![TRELLIS.2 (top) and TopoFT (bottom). Red boxes highlight gaps and other local mesh defects.](comparison.png)
+![TRELLIS.2 (top) and TopoFT (bottom). Red boxes highlight gaps and other local mesh defects.](figure.pdf)
 
 ## Overview
 
