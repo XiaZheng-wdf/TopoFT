@@ -20,8 +20,6 @@ a{text-decoration:none;color:var(--blue);gap:7px;font-size:15px;font-weight:600}
 nav a{background:var(--ink);color:white;min-width:108px;justify-content:center;border-radius:24px;padding:7px 18px}
 nav a[href]:hover{background:var(--blue)}
 nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
-#paper:not([href]){background:#fff;color:#505d75;box-shadow:inset 0 0 0 1px #cdd6e9}
-#paper small{font-size:12px;font-weight:400}
 a:focus-visible,button:focus-visible{outline:3px solid #467aff;outline-offset:3px}
 .label{justify-content:space-between;font-weight:600}
 .gallery{width:clamp(590px,calc(110vh - 260px),1030px);max-width:94%;margin:auto}
@@ -51,7 +49,7 @@ button span{display:block;aspect-ratio:1;background:var(--first) no-repeat;backg
 <h1>Taming TRELLIS.2: Topology-Aware<br>Online Post-Training for 3D Mesh Generation</h1>
 <nav aria-label="Paper and code">
 <a href="https://github.com/XiaZheng-wdf/TopoFT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg>GitHub</a>
-<a id="paper" aria-disabled="true">arXiv <small>Coming soon</small></a>
+<a id="paper" href="https://arxiv.org/abs/2612.36843">arXiv ↗</a>
 </nav>
 <p class="summary"><strong>TopoFT</strong> fine-tunes TRELLIS.2 by comparing meshes generated from the same image and assigning each shape token a share of the topology reward. The resulting meshes have fewer open boundaries and non-manifold edges, making them easier to simplify and slice for 3D printing.</p>
 </div>
@@ -66,14 +64,6 @@ button span{display:block;aspect-ratio:1;background:var(--first) no-repeat;backg
 </section>
 </main>
 <script>
-// 论文发布后，将完整的 arXiv 链接填入下方引号内。
-const ARXIV_URL = "";
-const paper=document.querySelector('#paper');
-if(ARXIV_URL){
-  paper.href=ARXIV_URL;
-  paper.removeAttribute('aria-disabled');
-  paper.textContent='arXiv ↗';
-}
 const names=
  ['Toy truck','Chair','Helmet','Green bottle','Grapes','Glass bottle','Cup','Mushroom','Butterfly','Toy train','Saw','Guitar',
  'Machinery','Lattice','Tower','Armillary sphere','Engine','Coral','Domed cathedral','Vehicle','Chandelier','Dancer','Gothic cathedral','Sculpture'];
