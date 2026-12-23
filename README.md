@@ -106,10 +106,12 @@ To resume at step 2,400, replace the final line of the training command with the
 ## Citation
 
 ```bibtex
-@inproceedings{topoft2027,
+@inproceedings{xia2027taming,
   title     = {Taming {TRELLIS.2}: Topology-Aware Online Post-Training for {3D} Mesh Generation},
-  booktitle = {International Conference on Learning Representations},
-  year      = {2027}
+  author = {Zheng Xia and Manyi Li and Zichen Zhong and Yongshun Gong and Haoliang Sun},
+  booktitle = {The Fifteenth International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://openreview.net/forum?id=jEhhebXEEl}
 }
 ```
 
